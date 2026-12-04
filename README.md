@@ -8,7 +8,7 @@ Open index.html in een browser, of publiceer de repository met een statische hos
 ## Gebruik
 1. Houd deelnemers en rebuys bij via de invoervelden of plus- en minknoppen (maximaal 18 deelnemers en één rebuy per deelnemer in totaal).
 2. Controleer buy-in (€5), rebuy (€5) en eventuele kosten (standaard €0).
-3. Bekijk de automatische prijzen of voer eigen percentages in. Automatisch: 1–6 unieke spelers 100%; 7–12 spelers 65/35; 13–18 spelers 50/30/20. Rebuys tellen niet mee voor prijsplaatsen. Iedere prijs is minimaal één buy-in en een veelvoud van € 0,50. De totale pot moet een veelvoud van € 0,50 zijn. Bij onvoldoende pot worden automatische prijsplaatsen verminderd. Eigen percentages blijven mogelijk.
+3. Bekijk de automatische prijzen of voer eigen percentages in. Automatisch: 1–6 unieke spelers 100%; 7–12 spelers 60/40; 13–18 spelers 45/35/20. Rebuys tellen niet mee voor prijsplaatsen. Iedere prijs is minimaal één buy-in en een veelvoud van € 0,50. De totale pot moet een veelvoud van € 0,50 zijn. Bij onvoldoende pot worden automatische prijsplaatsen verminderd. Eigen percentages blijven mogelijk.
 4. Importeer na afloop de Pokerrrr2-CSV. Vereiste kolommen: Rank en Player. Rebuy is optioneel; ontbrekende rebuygegevens vereisen een expliciet totaal. Komma, puntkomma en tab worden ondersteund.
 5. Controleer en bevestig de voorvertoning. De werkelijke aantallen vervangen de voorlopige stand.
 6. Kopieer de WhatsApp-tekst, open WhatsApp, download de uitslag als PNG of exporteer de uitslag als CSV.
