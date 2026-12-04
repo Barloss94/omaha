@@ -9,7 +9,7 @@
 <div class="field"><label for="players">Unieke spelers</label><div class="row"><button id="pm" class="step" aria-label="Speler minder">−</button><input class="count" id="players" type="number" inputmode="numeric" min="0" max="18" step="1" value="0" aria-describedby="countNotice"><button id="pp" class="step primary" aria-label="Speler erbij">+</button></div></div>
 <div class="field"><label for="rebuys">Rebuys</label><div class="row"><button id="rm" class="step" aria-label="Rebuy minder">−</button><input class="count" id="rebuys" type="number" inputmode="numeric" min="0" max="0" step="1" value="0" aria-describedby="countNotice"><button id="rp" class="step primary" aria-label="Rebuy erbij">+</button></div></div>
 <div id="countNotice" class="notice error" role="status" aria-live="polite"></div><details><summary>Financiële instellingen</summary><div class="field"><label for="buy">Buy-in (€)</label><input id="buy" type="number" min="0" max="100000" step=".01"></div><div class="field"><label for="rebuy">Rebuy (€)</label><input id="rebuy" type="number" min="0" max="100000" step=".01"></div><div class="field"><label for="cost">Kosten totaal (€)</label><input id="cost" type="number" min="0" max="100000" step=".01"></div></details><div class="notice muted" id="breakdown"></div></section>
-<section class="panel"><h2>02. Prijzen</h2><p class="muted">De prijsplaatsen worden bepaald door het aantal unieke spelers. Elke prijs bedraagt minimaal één buy-in. Als de pot onvoldoende is, worden automatisch minder prijsplaatsen toegekend.</p><div class="stack"><label for="mode">Prijsverdeling</label><select id="mode"><option value="auto">Automatisch</option><option value="custom">Eigen percentages</option></select><div id="customBox" hidden><label for="custom">Percentages per plaats, samen 100%</label><input id="custom" placeholder="40 / 30 / 20 / 10"></div></div><div id="priceError" class="notice error" role="alert"></div><p id="priceNote" class="muted" role="status"></p><table><thead><tr><th>Plaats</th><th>Werkelijk %</th><th>Prijs</th></tr></thead><tbody id="prizes"></tbody></table><p class="muted" id="totalCheck"></p></section></div>
+<section class="panel"><h2>02. Prijzen</h2><p class="muted">De prijsplaatsen worden bepaald door het aantal unieke spelers. Elke prijs bedraagt minimaal één buy-in en wordt afgerond op € 0,50. Als de pot onvoldoende is, worden automatisch minder prijsplaatsen toegekend.</p><div class="stack"><label for="mode">Prijsverdeling</label><select id="mode"><option value="auto">Automatisch</option><option value="custom">Eigen percentages</option></select><div id="customBox" hidden><label for="custom">Percentages per plaats, samen 100%</label><input id="custom" placeholder="40 / 30 / 20 / 10"></div></div><div id="priceError" class="notice error" role="alert"></div><p id="priceNote" class="muted" role="status"></p><table><thead><tr><th>Plaats</th><th>Werkelijk %</th><th>Prijs</th></tr></thead><tbody id="prizes"></tbody></table><p class="muted" id="totalCheck"></p></section></div>
 <section class="panel"><h2>03. Pokerrrr2-uitslag importeren</h2><p class="muted">Kolommen Rank, Player en Rebuy worden herkend. Bij ontbrekende rebuys geef je het totaal expliciet op.</p><div class="file"><label for="csv">Selecteer de CSV uit Pokerrrr2</label><input type="file" id="csv" accept=".csv,text/csv,text/plain"></div><div id="importNotice" class="notice" role="status"></div><div id="preview" hidden><p id="previewSummary"></p><div id="missing" hidden class="field"><label for="fallbackRebuys">Werkelijk totaal rebuys</label><input type="number" id="fallbackRebuys" min="0" max="18" step="1" placeholder="0"></div><div class="scroll"><table><thead><tr><th>#</th><th>Speler</th><th>Rebuys</th></tr></thead><tbody id="previewRows"></tbody></table></div><div class="row" style="margin-top:12px"><button id="apply" class="primary">Uitslag bevestigen</button><button id="cancel">Annuleren</button></div></div><div class="row"><button id="clear" class="danger" hidden>Uitslag verwijderen</button></div></section>
 <section class="panel"><h2>04. Einduitslag & uitbetaling</h2><div id="empty" class="muted">Importeer de definitieve CSV om spelers aan prijzen te koppelen.</div><div id="results" hidden><div class="scroll"><table><thead><tr><th>#</th><th>Speler</th><th>Rebuys</th><th>Prijs</th></tr></thead><tbody id="resultRows"></tbody></table></div><p class="muted" id="resultInfo"></p><label for="shareText">Deelbare WhatsApp-tekst</label><textarea id="shareText" readonly></textarea><div class="row"><button class="primary" id="copy">Kopieer uitslag</button><button class="red" id="whatsapp">WhatsApp</button><button id="poster">Uitslagposter (PNG)</button><button id="export">CSV downloaden</button></div><p id="shareNotice" class="notice" role="status"></p></div></section>
 <section class="panel"><div class="row spread"><small id="storage">Gegevens worden lokaal opgeslagen op dit apparaat.</small><button id="reset" class="danger">Toernooi resetten</button></div></section><footer>♠ OMAHA HI/LO • NUGGET HOLD’EM • EST. LAS VEGAS 1982 ♠</footer>
@@ -23,21 +23,22 @@ const euro=c=>new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR"}).f
 function save(){try{localStorage.setItem(key,JSON.stringify(s));$("storage").textContent="Automatisch opgeslagen op dit apparaat."}catch(e){$("storage").textContent="Opslag niet beschikbaar. Houd deze pagina open."}}
 function gross(){return s.players*s.buy+s.rebuys*s.rebuy}
 function calc(){
-const p=s.players,pot=Math.max(0,gross()-s.cost),minimum=s.buy;
+const p=s.players,pot=Math.max(0,gross()-s.cost),step=50,minimum=Math.max(1,Math.ceil(s.buy/step)),units=pot/step;
 const fail=error=>({pot,weights:[],amounts:[],error,note:""});
 if(s.cost>gross())return fail("Kosten zijn hoger dan de inleg.");
 if(!p)return fail("");
-if(pot<minimum)return fail("De prijzenpot is kleiner dan één buy-in. Er kan geen geldige prijs worden uitgekeerd.");
+if(pot%step!==0)return fail("De prijzenpot is geen veelvoud van € 0,50. Pas de financiële instellingen aan om de volledige pot in stappen van € 0,50 uit te keren.");
+if(units<minimum)return fail("De prijzenpot is te klein voor een prijs van minimaal één buy-in, afgerond op € 0,50.");
 let weights=s.mode==="auto"?(p===1?[100]:p<=7?[65,35]:p<=16?[50,30,20]:[40,30,20,10]):s.custom.trim().split(/[\/;\s]+/).filter(Boolean).map(x=>Number(x.replace(",",".")));
 if(!weights.length||weights.length>p||weights.some(x=>!Number.isFinite(x)||x<=0)||Math.abs(weights.reduce((a,b)=>a+b,0)-100)>1e-7)return fail("Gebruik positieve percentages voor maximaal "+p+" plaatsen, samen precies 100%.");
 let count=weights.length,notes=[];
-if(minimum*count>pot){
+if(minimum*count>units){
 if(s.mode!=="auto")return fail("De pot is te klein voor "+count+" prijzen van minimaal één buy-in. Kies minder prijsplaatsen.");
-count=Math.min(count,Math.floor(pot/minimum));weights=weights.slice(0,count);
+count=Math.min(count,Math.floor(units/minimum));weights=weights.slice(0,count);
 notes.push("Aantal prijsplaatsen verlaagd: de pot moet elke prijs van minimaal één buy-in kunnen dekken.");
 }
 const exact=Array(count).fill(0);
-let remaining=pot,active=weights.map((_,i)=>i),adjusted=false;
+let remaining=units,active=weights.map((_,i)=>i),adjusted=false;
 while(active.length){
 const sum=active.reduce((a,i)=>a+weights[i],0);
 const low=active.filter(i=>remaining*weights[i]/sum<minimum-1e-8);
@@ -46,10 +47,11 @@ adjusted=true;
 for(const i of low){exact[i]=minimum;remaining-=minimum}
 active=active.filter(i=>!low.includes(i));
 }
-const amounts=exact.map(v=>Math.max(minimum,Math.floor(v+1e-8)));
-let left=pot-amounts.reduce((a,b)=>a+b,0);
-const order=exact.map((_,i)=>i).sort((a,b)=>(exact[b]-amounts[b])-(exact[a]-amounts[a])||a-b);
-for(let i=0;i<left;i++)amounts[order[i%order.length]]++;
+const rounded=exact.map(v=>Math.max(minimum,Math.floor(v+1e-8)));
+let left=units-rounded.reduce((a,b)=>a+b,0);
+const order=exact.map((_,i)=>i).sort((a,b)=>(exact[b]-rounded[b])-(exact[a]-rounded[a])||a-b);
+for(let i=0;i<left;i++)rounded[order[i%order.length]]++;
+const amounts=rounded.map(v=>v*step);
 if(adjusted)notes.push("Prijsverdeling aangepast: iedere prijs bedraagt minimaal één buy-in.");
 const actual=pot?amounts.map(v=>Math.round(v/pot*10000)/100):weights;
 return {pot,weights:actual,amounts,error:"",note:notes.join(" ")};
